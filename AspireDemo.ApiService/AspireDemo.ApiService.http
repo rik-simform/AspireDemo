@@ -1,0 +1,48 @@
+# Requests against the catalog API.
+#
+# The port below is this project's own launchSettings port, used when you run the API
+# STANDALONE (dotnet run --project AspireDemo.ApiService).
+#
+# Under `aspire run` the AppHost assigns a different random port -- take it from the
+# `catalog` resource in the Aspire dashboard and update the variable.
+
+@ApiService_HostAddress = http://localhost:5409
+
+### Service description
+GET {{ApiService_HostAddress}}/
+Accept: application/json
+
+### All books
+GET {{ApiService_HostAddress}}/books
+Accept: application/json
+
+### A single book
+GET {{ApiService_HostAddress}}/books/3
+Accept: application/json
+
+### Readiness: all checks must pass. 200 healthy or degraded, 503 unhealthy.
+GET {{ApiService_HostAddress}}/health
+
+### Liveness: only checks tagged "live". Stays 200 even when a dependency is down.
+GET {{ApiService_HostAddress}}/alive
+
+### Break the store on purpose -> catalog-store reports Unhealthy, /health goes 503
+POST {{ApiService_HostAddress}}/admin/fault?reason=manual+test
+
+### Recover
+DELETE {{ApiService_HostAddress}}/admin/fault
+
+### Make it slow instead of broken -> reports Degraded, /health stays 200
+POST {{ApiService_HostAddress}}/admin/latency?ms=800
+
+### Back to normal
+POST {{ApiService_HostAddress}}/admin/latency?ms=120
+
+### Detailed payload for HealthChecksUI.
+# Returns 404 unless HEALTHCHECKSUI_URLS is set, which the AppHost does only when the
+# healthchecksui resource references this project. It is also host-restricted, so it
+# answers only on the exact authority the dashboard was told to call.
+GET {{ApiService_HostAddress}}/healthz
+Accept: application/json
+
+###

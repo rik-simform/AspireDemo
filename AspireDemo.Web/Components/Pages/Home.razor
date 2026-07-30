@@ -1,0 +1,81 @@
+@page "/"
+
+<PageTitle>AspireDemo</PageTitle>
+
+<h1>.NET Aspire concepts demo</h1>
+
+<p class="lead">
+    Four resources, orchestrated from a single C# file. This page is the guided tour;
+    the code comments are the real content.
+</p>
+
+<h2>What is running</h2>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Resource</th>
+            <th>Kind</th>
+            <th>What it demonstrates</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>cache</code></td>
+            <td>Redis container</td>
+            <td>Hosting integration, connection string injection, data volumes, dev-time tooling (RedisInsight)</td>
+        </tr>
+        <tr>
+            <td><code>catalog</code></td>
+            <td>.NET project</td>
+            <td>Custom health checks, the three health states, fault injection, custom metrics</td>
+        </tr>
+        <tr>
+            <td><code>webfrontend</code></td>
+            <td>.NET project</td>
+            <td>Service discovery, typed <code>HttpClient</code>, resilience, distributed output caching</td>
+        </tr>
+        <tr>
+            <td><code>healthchecksui</code></td>
+            <td>Custom container</td>
+            <td>Authoring your own hosting integration from scratch</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>Things to try</h2>
+
+<ol>
+    <li>
+        Open <a href="catalog">the catalog page</a>, then find the <strong>Traces</strong> tab in the
+        Aspire dashboard. One trace spans both services, with no correlation code written by hand.
+    </li>
+    <li>
+        Reload the catalog page within 10 seconds. The rendered-at timestamp does not move and no new
+        trace appears — the response came from the Redis output cache.
+    </li>
+    <li>
+        Break the catalog on purpose. Take its port from the dashboard, then run
+        <code>curl -X POST "http://localhost:&lt;port&gt;/admin/fault?reason=disk+full"</code>.
+        Watch the resource turn red in the Aspire dashboard, the failure appear in HealthChecksUI at
+        <code>localhost:7230</code>, and the catalog page degrade to an error rather than crash.
+        Recover with <code>curl -X DELETE "http://localhost:&lt;port&gt;/admin/fault"</code>.
+    </li>
+    <li>
+        Make it slow instead of broken:
+        <code>curl -X POST "http://localhost:&lt;port&gt;/admin/latency?ms=800"</code>.
+        The check reports <em>Degraded</em> — amber, still serving traffic. That difference between
+        Degraded and Unhealthy is what decides whether a platform restarts your process.
+    </li>
+</ol>
+
+<h2>Where to read next</h2>
+
+<p>The files, in the order that makes them make sense:</p>
+
+<ol>
+    <li><code>AspireDemo.AppHost/AppHost.cs</code> — the whole topology in one file</li>
+    <li><code>AspireDemo.ServiceDefaults/Extensions.cs</code> — what every service gets for free</li>
+    <li><code>AspireDemo.AppHost/HealthChecksUI/</code> — how to author your own integration</li>
+    <li><code>AspireDemo.Tests/CatalogAppHostTests.cs</code> — integration testing a whole topology</li>
+</ol>

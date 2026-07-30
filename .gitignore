@@ -1,0 +1,39 @@
+## Build output
+[Bb]in/
+[Oo]bj/
+[Oo]ut/
+artifacts/
+
+## Aspire
+# Generated deployment assets from `aspire publish`
+aspire-output/
+# Local AppHost state
+.aspire/local/
+
+## Visual Studio / Rider / VS Code
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
+
+## Test results
+[Tt]est[Rr]esult*/
+coverage*.json
+coverage*.xml
+coverage*.info
+*.trx
+
+## User-specific config that must never be committed
+# launchSettings.json IS committed here on purpose: the Aspire dashboard ports in
+# AppHost/Properties/launchSettings.json are part of the demo's reproducibility.
+secrets.json
+appsettings.*.local.json
+
+## OS noise
+.DS_Store
+Thumbs.db

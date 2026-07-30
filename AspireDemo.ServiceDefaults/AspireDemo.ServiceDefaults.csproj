@@ -1,0 +1,56 @@
+<!--
+  THE SERVICE DEFAULTS PROJECT
+
+  Every service in the solution references this, and it is the answer to "how do a dozen
+  microservices end up with identical, correct telemetry and health wiring?"
+
+  <IsAspireSharedProject>true</IsAspireSharedProject> marks it as the shared-defaults
+  project so tooling recognises it. It is metadata, not behaviour.
+
+  Note this is a plain Microsoft.NET.Sdk library, not a web SDK, with a FrameworkReference
+  to Microsoft.AspNetCore.App. That combination lets it touch ASP.NET Core types
+  (WebApplication, IEndpointRouteBuilder) without itself being a web app.
+
+  Important: this project is generated INTO your solution by the Aspire template, not
+  consumed from NuGet. You own it. Adding your own organisation-wide defaults here -
+  auth conventions, a standard log enricher, a required header - is the intended use.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsAspireSharedProject>true</IsAspireSharedProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+
+    <!-- Adds retries, a circuit breaker, and timeouts to every HttpClient. -->
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="10.6.0" />
+
+    <!-- Resolves logical names like "https+http://catalog" into real addresses. -->
+    <PackageReference Include="Microsoft.Extensions.ServiceDiscovery" Version="10.6.0" />
+
+    <!--
+      OpenTelemetry. Aspire does not invent a telemetry API: services emit standard
+      OTLP, and the Aspire dashboard is simply an OTLP receiver. That is why the same
+      instrumentation works unchanged against Grafana, Jaeger, Datadog, or Azure Monitor
+      in production - you change OTEL_EXPORTER_OTLP_ENDPOINT, not the code.
+    -->
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.15.3" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.15.3" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.15.2" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Http" Version="1.15.1" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Runtime" Version="1.15.1" />
+
+    <!--
+      Writes the richer JSON payload the HealthChecksUI container expects. The default
+      MapHealthChecks response is the single word "Healthy", which carries no per-check
+      detail for a dashboard to render.
+    -->
+    <PackageReference Include="AspNetCore.HealthChecks.UI.Client" Version="9.0.0" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,48 @@
+<!--
+  INTEGRATION TESTS FOR THE WHOLE TOPOLOGY
+
+  Aspire.Hosting.Testing can start the real AppHost from a test, which means a test can
+  exercise the actual wiring: service discovery, injected connection strings, health
+  checks, startup ordering. Those are exactly the things unit tests with mocks cannot
+  reach, and exactly where distributed systems break.
+
+  These tests need a container runtime, because the AppHost starts Redis and the
+  HealthChecksUI container. They are skipped automatically when Docker is unavailable -
+  see the DockerAvailable check in CatalogAppHostTests.cs.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      The test project references the APP HOST, not the individual services. That single
+      reference pulls in the entire application model, which is what lets a test spin up
+      the real topology instead of a hand-assembled approximation of it.
+    -->
+    <ProjectReference Include="..\AspireDemo.AppHost\AspireDemo.AppHost.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.Testing" Version="13.4.6" />
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="System.Net" />
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+    <Using Include="Aspire.Hosting.ApplicationModel" />
+    <Using Include="Aspire.Hosting.Testing" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

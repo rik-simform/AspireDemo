@@ -1,0 +1,39 @@
+<!--
+  THE FRONTEND SERVICE ("webfrontend" in AppHost.cs)
+
+  A Blazor server-side-rendered app. It talks to the catalog API and caches rendered
+  output in Redis.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AspireDemo.ServiceDefaults\AspireDemo.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      A CLIENT INTEGRATION - the counterpart to the hosting integration
+
+      AppHost references Aspire.Hosting.Redis, which STARTS a Redis container.
+      This project references Aspire.StackExchange.Redis.OutputCaching, which CONNECTS
+      to it. Same product, opposite ends of the wire, and both are needed.
+
+      The naming convention makes the distinction visible:
+        Aspire.Hosting.*    -> AppHost only, orchestration
+        Aspire.<Library>.*  -> service projects, consumption
+
+      Beyond the connection, a client integration also brings a health check for the
+      dependency, OpenTelemetry instrumentation for its calls, and retry defaults -
+      all registered automatically. That is why AddRedisOutputCache in Program.cs is
+      one line and still produces a Redis entry on the health dashboard.
+    -->
+    <PackageReference Include="Aspire.StackExchange.Redis.OutputCaching" Version="13.4.6" />
+  </ItemGroup>
+
+</Project>

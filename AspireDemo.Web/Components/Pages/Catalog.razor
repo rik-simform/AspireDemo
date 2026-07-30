@@ -1,0 +1,116 @@
+@*
+    THE PAGE THAT TIES IT ALL TOGETHER
+
+    One page exercises the whole distributed stack:
+      * a service-discovery HTTP call to the catalog API
+      * a resilience pipeline wrapping that call
+      * Redis-backed output caching of the rendered result
+      * a distributed trace spanning both services
+
+    Load it, then open the Aspire dashboard's Traces tab: you will see a single trace
+    with a webfrontend span and a nested catalog span. Nobody wrote correlation code --
+    the traceparent header was propagated by the HttpClient instrumentation that
+    ServiceDefaults turned on.
+*@
+
+@page "/catalog"
+@using System.Globalization
+@attribute [StreamRendering(true)]
+
+@* Caches the RENDERED HTML in Redis for 10 seconds (see AddRedisOutputCache in
+   Program.cs). Reload within that window and the catalog API is never called -- watch
+   the Traces tab go quiet. Because the store is Redis rather than memory, the cache is
+   shared across replicas of this frontend rather than duplicated per instance. *@
+@attribute [OutputCache(Duration = 10)]
+
+@inject CatalogApiClient CatalogApi
+
+<PageTitle>Catalog</PageTitle>
+
+<h1>Book catalog</h1>
+
+<p>
+    Served by the <code>catalog</code> API, reached by service discovery. This page is
+    output-cached in Redis for 10 seconds.
+</p>
+
+@if (loadError is not null)
+{
+    @* The failure path matters as much as the happy path.
+
+       Trigger it: POST /admin/fault on the catalog API (see AspireDemo.ApiService/Program.cs).
+       The API starts failing, the resilience handler from ServiceDefaults retries and
+       then trips its circuit breaker, and we land here -- a degraded page rather than an
+       unhandled exception. A distributed system is defined by how it behaves when a
+       dependency is down. *@
+    <div class="alert alert-danger" role="alert">
+        <h4 class="alert-heading">Could not reach the catalog service</h4>
+        <p class="mb-2">@loadError</p>
+        <hr />
+        <p class="mb-0">
+            <small>
+                If you injected a fault, clear it with
+                <code>curl -X DELETE http://localhost:&lt;catalog-port&gt;/admin/fault</code>
+                and reload. Note the page degraded instead of crashing.
+            </small>
+        </p>
+    </div>
+}
+else if (books is null)
+{
+    <p><em>Loading catalog…</em></p>
+}
+else
+{
+    @* InvariantCulture matters here: in a custom format string ":" means "the culture's
+       time separator", so on a machine whose locale uses "." this renders 08.17.06
+       instead of 08:17:06. Pinning the culture keeps the demo output stable everywhere. *@
+    <p class="text-muted"><small>Rendered at @renderedAt.ToString("HH:mm:ss", CultureInfo.InvariantCulture) UTC — reload within 10s and this timestamp will not change, because the response came from the Redis output cache.</small></p>
+
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Author</th>
+                <th>Year</th>
+                <th>Genre</th>
+                <th class="text-end">Price</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var book in books)
+            {
+                <tr>
+                    <td>@book.Title</td>
+                    <td>@book.Author</td>
+                    <td>@book.Year</td>
+                    <td><span class="badge bg-secondary">@book.Genre</span></td>
+                    <td class="text-end">@book.Price.ToString("C")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private Book[]? books;
+    private string? loadError;
+    private DateTime renderedAt;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            books = await CatalogApi.GetBooksAsync();
+            renderedAt = DateTime.UtcNow;
+        }
+        catch (Exception ex)
+        {
+            // Catching broadly on purpose: by the time an exception reaches here the
+            // resilience pipeline has already retried and given up, so there is nothing
+            // left to distinguish between failure modes at the UI layer. The exception
+            // is still recorded on the trace by the OpenTelemetry instrumentation.
+            loadError = ex.Message;
+        }
+    }
+}

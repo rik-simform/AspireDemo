@@ -1,0 +1,69 @@
+<!--
+  THE APP HOST PROJECT FILE
+
+  Two things make this project different from every other .csproj in the solution.
+
+  1. Sdk="Aspire.AppHost.Sdk/13.4.6"
+     This is NOT the usual Microsoft.NET.Sdk. The Aspire AppHost SDK runs a source
+     generator over every <ProjectReference> below and emits a strongly-typed class
+     for each one into a generated `Projects` namespace. That is why AppHost.cs can
+     write `builder.AddProject<Projects.AspireDemo_ApiService>("catalog")` and get
+     compile-time safety instead of passing a fragile path string. Note the naming
+     convention: dots in the project name become underscores in the generated type.
+
+  2. <ProjectReference> here means "orchestrate this", not "link against this"
+     The AppHost never calls into these projects' code. The references exist purely
+     so the SDK knows which projects make up the distributed application. This is
+     the one place in .NET where a ProjectReference is a topology declaration
+     rather than a compile-time dependency.
+-->
+<Project Sdk="Aspire.AppHost.Sdk/13.4.6">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UserSecretsId>6c166144-2053-420e-889b-e276abfe2211</UserSecretsId>
+
+    <!--
+      OPTING IN TO AN EXPERIMENTAL API
+
+      Aspire gates not-yet-stable APIs behind [Experimental] attributes, which the
+      compiler reports as ERRORS (not warnings) so you cannot depend on one by
+      accident. To use it you must acknowledge the risk by name.
+
+      ASPIREPROBES001 covers WithHttpProbe / ProbeType, used in AppHost.cs to emit
+      platform-level liveness probes. The shape of that API may change in a future
+      release; the health-check APIs it sits next to are stable.
+
+      See https://aka.ms/aspire/diagnostics/ASPIREPROBES001
+    -->
+    <NoWarn>$(NoWarn);ASPIREPROBES001</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The services this AppHost orchestrates. -->
+    <ProjectReference Include="..\AspireDemo.ApiService\AspireDemo.ApiService.csproj" />
+    <ProjectReference Include="..\AspireDemo.Web\AspireDemo.Web.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      HOSTING INTEGRATIONS
+
+      Each Aspire.Hosting.* package teaches the AppHost how to model one kind of
+      dependency. They run only at orchestration time; nothing here ships inside
+      your services.
+
+      Do not confuse these with the CLIENT integrations (Aspire.StackExchange.Redis.*,
+      Aspire.Npgsql.*, ...) referenced by the service projects. A hosting integration
+      starts the dependency; a client integration connects to it.
+    -->
+    <PackageReference Include="Aspire.Hosting.Redis" Version="13.4.6" />
+
+    <!-- Lets `aspire publish` emit a docker-compose.yaml. See AppHost.cs. -->
+    <PackageReference Include="Aspire.Hosting.Docker" Version="13.4.6" />
+  </ItemGroup>
+
+</Project>
